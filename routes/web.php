@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\SeoController;
+use App\Http\Controllers\Admin\BlogController as AdminBlogController;
 use App\Models\Blog;
 use App\Models\User;
 
@@ -26,6 +28,8 @@ Route::get('/iletisim', function () {
 });
 Route::get('/blog-yazilarim', [BlogController::class, 'list'])->name('blogs.index');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blogs.show');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -40,11 +44,26 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/blogs', [AdminBlogController::class, 'index'])->name('blogs.index');
+    Route::get('/blogs/create', [AdminBlogController::class, 'create'])->name('blogs.create');
+    Route::post('/blogs', [AdminBlogController::class, 'store'])->name('blogs.store');
+    Route::post('/blog-images', [AdminBlogController::class, 'uploadImage'])->name('blogs.images.store');
+    Route::get('/blogs/{blog}/edit', [AdminBlogController::class, 'edit'])->name('blogs.edit');
+    Route::put('/blogs/{blog}', [AdminBlogController::class, 'update'])->name('blogs.update');
+    Route::patch('/blogs/{blog}/publication', [AdminBlogController::class, 'togglePublication'])->name('blogs.publication.toggle');
+    Route::patch('/blogs/{blog}/schedule', [AdminBlogController::class, 'schedulePublication'])->name('blogs.publication.schedule');
+    Route::delete('/blogs/{blog}', [AdminBlogController::class, 'destroy'])->name('blogs.destroy');
+});
+
 Route::get('/admin/dashboard', function () {
     abort_unless(in_array(auth()->user()->role, ['yönetici', 'editör'], true), 403);
 
     $blogCount = Blog::count();
-    $publishedBlogCount = Blog::where('is_published', true)->count();
+    $publishedBlogCount = Blog::visibleToPublic()->count();
+    $scheduledBlogCount = Blog::where('is_published', true)
+        ->where('published_at', '>', now())
+        ->count();
 
     return view('admin.dashboard', [
         'userCount' => User::count(),
@@ -53,7 +72,8 @@ Route::get('/admin/dashboard', function () {
         'memberCount' => User::where('role', 'kullanıcı')->count(),
         'blogCount' => $blogCount,
         'publishedBlogCount' => $publishedBlogCount,
-        'draftBlogCount' => $blogCount - $publishedBlogCount,
-        'recentBlogs' => Blog::latest()->take(6)->get(),
+        'scheduledBlogCount' => $scheduledBlogCount,
+        'draftBlogCount' => $blogCount - $publishedBlogCount - $scheduledBlogCount,
+        'recentBlogs' => Blog::with('categories')->latest()->take(6)->get(),
     ]);
 })->middleware('auth')->name('admin.dashboard');

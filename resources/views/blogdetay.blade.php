@@ -1,5 +1,17 @@
 @extends('layouts.master')
 @section('title', $blog->title)
+@section('meta_title', $seo['title'])
+@section('meta_description', $seo['description'])
+@section('canonical_url', $seo['canonical'])
+@section('og_type', 'article')
+@section('article_published', $seo['published_at'])
+@section('article_modified', $seo['modified_at'])
+@if ($seo['image'])
+    @section('og_image', $seo['image'])
+@endif
+@push('structured_data')
+<script type="application/ld+json">@json($seo['schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)</script>
+@endpush
 @section('content')
 <main id="main-content" class="wrap interior-page blog-detail-page">
     <div class="blog-layout">
@@ -8,25 +20,26 @@
     <article>
         <header class="page-intro">
             <span class="post-category">
-                <a href="{{ route('blogs.index', ['kategori' => $blog->category]) }}">{{ $blog->category ?: 'Kategorisiz' }}</a>
+                @forelse ($blog->categories as $category)
+                    <a href="{{ route('blogs.index', ['kategori' => $category->slug]) }}">{{ $category->name }}</a>@if (! $loop->last), @endif
+                @empty
+                    <span>Kategorisiz</span>
+                @endforelse
             </span>
             <h1>{{ $blog->title }}</h1>
             <p>{{ $blog->excerpt }}</p>
             <p class="blog-detail-meta">
-                {{ optional($blog->published_at)->format('d.m.Y') ?? $blog->created_at->format('d.m.Y') }}
+                <time datetime="{{ $seo['published_at'] }}">{{ optional($blog->published_at)->format('d.m.Y') ?? $blog->created_at->format('d.m.Y') }}</time>
+                · {{ $blog->user?->name ?? 'Not Defteri' }}
                 · {{ number_format($blog->views_count) }} okunma
             </p>
             @if ($blog->cover_image)
-                <img class="blog-cover" src="{{ $blog->cover_image }}" alt="{{ $blog->title }}" loading="lazy">
+                <img class="blog-cover" src="{{ $blog->cover_image }}" alt="{{ $blog->title }}" loading="eager" fetchpriority="high" decoding="async">
             @endif
         </header>
 
         <div class="blog-article-content blog-detail-content">
-            @foreach (preg_split('/\r\n|\r|\n\s*\n/', $blog->content) as $paragraph)
-                @if (trim($paragraph) !== '')
-                    <p>{{ $paragraph }}</p>
-                @endif
-            @endforeach
+            {!! $blog->content !!}
         </div>
 
         @if (is_array($blog->tags) && count($blog->tags))

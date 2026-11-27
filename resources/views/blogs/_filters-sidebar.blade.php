@@ -3,7 +3,7 @@
         <h2>Kategoriler</h2>
         <ul class="sidebar-links sidebar-category-links">
             @forelse ($categories as $category)
-                <li><a href="{{ route('blogs.index', ['kategori' => $category]) }}">{{ $category }}</a></li>
+                <li><a href="{{ route('blogs.index', ['kategori' => $category->slug]) }}">{{ $category->name }}</a></li>
             @empty
                 <li class="sidebar-empty">Henüz kategori yok.</li>
             @endforelse

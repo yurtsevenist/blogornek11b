@@ -15,8 +15,8 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('blogs.index') }}" class="nav-link">
-                        <i class="nav-icon bi bi-journal-text"></i><p>Blog yazılarını görüntüle</p>
+                    <a href="{{ route('admin.blogs.index') }}" class="nav-link {{ request()->routeIs('admin.blogs.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-journal-text"></i><p>Blog yazıları</p>
                     </a>
                 </li>
             </ul>

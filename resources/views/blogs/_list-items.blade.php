@@ -2,11 +2,15 @@
     <article class="blog-row">
         <div class="blog-date">
             <span class="blog-number">{{ sprintf('%03d', (($blogs->currentPage() - 1) * $blogs->perPage()) + $loop->iteration) }}</span>
-            <span>{{ optional($blog->published_at)->format('d.m.Y') ?? $blog->created_at->format('d.m.Y') }}</span>
+            <time datetime="{{ optional($blog->published_at ?? $blog->created_at)->toAtomString() }}">{{ optional($blog->published_at)->format('d.m.Y') ?? $blog->created_at->format('d.m.Y') }}</time>
         </div>
         <div class="blog-row-copy">
             <span class="post-category">
-                <a href="{{ route('blogs.index', ['kategori' => $blog->category]) }}">{{ $blog->category ?: 'Kategorisiz' }}</a>
+                @forelse ($blog->categories as $category)
+                    <a href="{{ route('blogs.index', ['kategori' => $category->slug]) }}">{{ $category->name }}</a>@if (! $loop->last), @endif
+                @empty
+                    <span>Kategorisiz</span>
+                @endforelse
             </span>
             <h2><a href="{{ route('blogs.show', $blog->slug) }}">{{ $blog->title }}</a></h2>
             <p>{{ $blog->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blog->content), 180) }}</p>

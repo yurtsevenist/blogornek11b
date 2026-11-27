@@ -3,23 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Models\Blog;
+use App\Models\Category;
+use App\Support\BlogHtml;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class BlogController extends Controller
 {
     public function index()
     {
-        $blogs = Blog::where('is_published', true)->latest()->take(6)->get();
+        $blogs = Blog::with('categories')->visibleToPublic()->latest()->take(6)->get();
 
         return view('anasayfa', compact('blogs'));
     }
 
     public function list(Request $request)
     {
-        $query = Blog::where('is_published', true)->latest();
+        $query = Blog::with('categories')->visibleToPublic()->latest();
 
         if ($request->filled('kategori')) {
-            $query->where('category', $request->query('kategori'));
+            $category = $request->query('kategori');
+            $query->whereHas('categories', function ($categories) use ($category) {
+                $categories->where('slug', $category)->orWhere('name', $category);
+            });
         }
 
         if ($request->filled('etiket')) {
@@ -43,28 +49,78 @@ class BlogController extends Controller
 
     public function show(string $slug)
     {
-        $blog = Blog::where('slug', $slug)
-            ->where('is_published', true)
+        $blog = Blog::with(['categories', 'user'])->visibleToPublic()
+            ->where('slug', $slug)
             ->firstOrFail();
 
         $blog->increment('views_count');
+        $blog->content = BlogHtml::sanitize($blog->content);
+        $canonical = route('blogs.show', $blog->slug);
+        $description = $blog->meta_description
+            ?: ($blog->excerpt ?: Str::limit(preg_replace('/\s+/', ' ', strip_tags($blog->content)), 160));
+        $image = $blog->cover_image
+            ? (filter_var($blog->cover_image, FILTER_VALIDATE_URL) ? $blog->cover_image : url($blog->cover_image))
+            : null;
+        $publishedAt = ($blog->published_at ?? $blog->created_at)->toAtomString();
+        $articleSchema = [
+            '@type' => 'BlogPosting',
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
+            'headline' => $blog->title,
+            'description' => $description,
+            'datePublished' => $publishedAt,
+            'dateModified' => $blog->updated_at->toAtomString(),
+            'author' => $blog->user
+                ? ['@type' => 'Person', 'name' => $blog->user->name]
+                : ['@type' => 'Organization', 'name' => 'Not Defteri'],
+            'publisher' => ['@type' => 'Organization', 'name' => 'Not Defteri'],
+            'inLanguage' => 'tr-TR',
+            'isAccessibleForFree' => true,
+            'articleSection' => $blog->categories->pluck('name')->values()->all(),
+            'keywords' => array_values(array_unique(array_merge(
+                $blog->tags ?? [],
+                $blog->categories->pluck('name')->all()
+            ))),
+        ];
+        if ($image) {
+            $articleSchema['image'] = [$image];
+        }
+
+        $seo = [
+            'title' => $blog->meta_title ?: $blog->title,
+            'description' => $description,
+            'canonical' => $canonical,
+            'image' => $image,
+            'published_at' => $publishedAt,
+            'modified_at' => $blog->updated_at->toAtomString(),
+            'schema' => [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $articleSchema,
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Anasayfa', 'item' => url('/')],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Blog yazıları', 'item' => route('blogs.index')],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $blog->title, 'item' => $canonical],
+                        ],
+                    ],
+                ],
+            ],
+        ];
 
         return view('blogdetay', array_merge(
-            ['blog' => $blog],
+            ['blog' => $blog, 'seo' => $seo],
             $this->sidebarData()
         ));
     }
 
     private function sidebarData(): array
     {
-        $publishedBlogs = Blog::where('is_published', true);
+        $publishedBlogs = Blog::visibleToPublic();
 
-        $categories = (clone $publishedBlogs)
-            ->whereNotNull('category')
-            ->where('category', '!=', '')
-            ->distinct()
-            ->orderBy('category')
-            ->pluck('category');
+        $categories = Category::whereHas('blogs', function ($blogs) {
+            $blogs->visibleToPublic();
+        })->orderBy('name')->get();
 
         $tags = (clone $publishedBlogs)
             ->get(['tags'])

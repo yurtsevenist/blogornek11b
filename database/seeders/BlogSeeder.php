@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Blog;
+use App\Models\Category;
 use Faker\Factory as FakerFactory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -54,11 +55,15 @@ class BlogSeeder extends Seeder
 
         for ($i = 0; $i < 100; $i++) {
             $title = $faker->unique()->sentence(6);
+            $categoryName = $faker->randomElement($categories);
+            $category = Category::firstOrCreate(
+                ['name' => $categoryName],
+                ['slug' => Str::slug($categoryName)]
+            );
 
-            Blog::create([
+            $blog = Blog::create([
                 'title' => $title,
                 'slug' => Str::slug($title),
-                'category' => $faker->randomElement($categories),
                 'tags' => $faker->randomElements($availableTags, $faker->numberBetween(2, 4)),
                 'excerpt' => $faker->text(180),
                 'content' => implode("\n\n", $faker->paragraphs(6)),
@@ -66,6 +71,7 @@ class BlogSeeder extends Seeder
                 'is_published' => true,
                 'published_at' => $faker->dateTimeBetween('-1 year', 'now'),
             ]);
+            $blog->categories()->attach($category);
         }
     }
 }

@@ -3,9 +3,24 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="Notlar, fikirler ve deneyimler." />
+        <meta name="description" content="@yield('meta_description', 'Not Defteri: notlar, fikirler ve deneyimler.')" />
+        <meta name="robots" content="@yield('meta_robots', 'index,follow,max-image-preview:large')" />
         <meta name="color-scheme" content="light dark" />
-        <title>@yield('title', 'Kişisel Blog') · Kişisel Blog</title>
+        <link rel="canonical" href="@yield('canonical_url', url()->current())" />
+        <meta property="og:locale" content="tr_TR" />
+        <meta property="og:site_name" content="Not Defteri" />
+        <meta property="og:type" content="@yield('og_type', 'website')" />
+        <meta property="og:title" content="@yield('meta_title', trim($__env->yieldContent('title', 'Not Defteri')) . ' · Not Defteri')" />
+        <meta property="og:description" content="@yield('meta_description', 'Not Defteri: notlar, fikirler ve deneyimler.')" />
+        <meta property="og:url" content="@yield('canonical_url', url()->current())" />
+        @hasSection('og_image')<meta property="og:image" content="@yield('og_image')" />@endif
+        <meta name="twitter:card" content="@hasSection('og_image')summary_large_image @else summary @endif" />
+        <meta name="twitter:title" content="@yield('meta_title', trim($__env->yieldContent('title', 'Not Defteri')) . ' · Not Defteri')" />
+        <meta name="twitter:description" content="@yield('meta_description', 'Not Defteri: notlar, fikirler ve deneyimler.')" />
+        @hasSection('og_image')<meta name="twitter:image" content="@yield('og_image')" />@endif
+        @hasSection('article_published')<meta property="article:published_time" content="@yield('article_published')" /><meta property="article:modified_time" content="@yield('article_modified')" />@endif
+        <title>@yield('meta_title', trim($__env->yieldContent('title', 'Not Defteri')) . ' · Not Defteri')</title>
+        @stack('structured_data')
         <link rel="icon" type="image/x-icon" href="{{ asset('tema/assets/favicon.ico') }}" />
         <script src="{{ asset('js/theme.js') }}"></script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

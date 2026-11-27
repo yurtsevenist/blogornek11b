@@ -30,7 +30,7 @@
         <div class="small-box text-bg-info">
             <div class="inner"><h3>{{ number_format($publishedBlogCount) }}</h3><p>Yayındaki yazılar</p></div>
             <i class="small-box-icon bi bi-file-earmark-text"></i>
-            <a href="{{ route('blogs.index') }}" class="small-box-footer link-light link-underline-opacity-0">Yazıları görüntüle <i class="bi bi-link-45deg"></i></a>
+            <a href="{{ route('admin.blogs.index') }}" class="small-box-footer link-light link-underline-opacity-0">Yazıları görüntüle <i class="bi bi-link-45deg"></i></a>
         </div>
     </div>
 </div>
@@ -46,9 +46,10 @@
                         <tbody>
                         @forelse ($recentBlogs as $blog)
                             <tr>
-                                <td>{{ $blog->title }}</td><td>{{ $blog->category ?: '—' }}</td>
-                                <td><span class="badge {{ $blog->is_published ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $blog->is_published ? 'Yayında' : 'Taslak' }}</span></td>
-                                <td>{{ $blog->created_at?->format('d.m.Y') ?? '—' }}</td>
+                                <td>{{ $blog->title }}</td><td>{{ $blog->categories->pluck('name')->join(', ') ?: '—' }}</td>
+                                @php($isScheduled = $blog->is_published && $blog->published_at?->isFuture())
+                                <td><span class="badge {{ $isScheduled ? 'text-bg-info' : ($blog->is_published ? 'text-bg-success' : 'text-bg-secondary') }}">{{ $isScheduled ? 'Planlandı' : ($blog->is_published ? 'Yayında' : 'Taslak') }}</span></td>
+                                <td>{{ $blog->published_at?->format('d.m.Y H:i') ?? ($blog->created_at?->format('d.m.Y') ?? '—') }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="text-center text-body-secondary py-4">Henüz blog yazısı bulunmuyor.</td></tr>
@@ -57,7 +58,7 @@
                     </table>
                 </div>
             </div>
-            <div class="card-footer"><a href="{{ route('blogs.index') }}">Tüm yazıları görüntüle</a></div>
+            <div class="card-footer"><a href="{{ route('admin.blogs.index') }}">Tüm yazıları görüntüle</a></div>
         </div>
     </div>
     <div class="col-lg-5" id="users-summary">
@@ -81,6 +82,7 @@
                 <div class="progress mb-3" role="progressbar" aria-label="Yayındaki yazı oranı" aria-valuenow="{{ $blogCount ? round($publishedBlogCount / $blogCount * 100) : 0 }}" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-success" style="width: {{ $blogCount ? round($publishedBlogCount / $blogCount * 100) : 0 }}%"></div>
                 </div>
+                <div class="d-flex justify-content-between mb-2"><span>Planlanan yazılar</span><strong>{{ number_format($scheduledBlogCount) }}</strong></div>
                 <div class="d-flex justify-content-between"><span>Taslak yazılar</span><strong>{{ number_format($draftBlogCount) }}</strong></div>
             </div>
         </div>

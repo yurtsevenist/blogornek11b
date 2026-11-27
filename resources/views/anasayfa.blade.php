@@ -1,5 +1,11 @@
 @extends('layouts.master')
 @section('title', 'Anasayfa')
+@section('meta_title', 'Not Defteri | Fikirler, deneyimler ve öğrenilenler')
+@section('meta_description', 'Not Defteri’nde fikirler, deneyimler ve yeni keşiflerden doğan blog yazılarını okuyun.')
+@section('canonical_url', url('/'))
+@push('structured_data')
+<script type="application/ld+json">@json(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Not Defteri', 'url' => url('/'), 'inLanguage' => 'tr-TR'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)</script>
+@endpush
 @section('content')
 <main id="main-content">
     <section class="hero wrap">
@@ -18,7 +24,11 @@
             @forelse ($blogs as $blog)
                 <article class="post-card">
                     <span class="post-category">
-                        <a href="{{ route('blogs.index', ['kategori' => $blog->category]) }}">{{ $blog->category ?: 'KATEGORİSİZ' }}</a>
+                        @forelse ($blog->categories as $category)
+                            <a href="{{ route('blogs.index', ['kategori' => $category->slug]) }}">{{ $category->name }}</a>@if (! $loop->last), @endif
+                        @empty
+                            <span>KATEGORİSİZ</span>
+                        @endforelse
                     </span>
                     <span class="post-number">{{ sprintf('%02d', $loop->iteration) }}</span>
                     <h3><a href="{{ route('blogs.show', $blog->slug) }}">{{ $blog->title }}</a></h3>
