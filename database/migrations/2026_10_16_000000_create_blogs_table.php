@@ -18,9 +18,11 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('title');
             $table->string('slug')->unique();
+            $table->string('meta_title', 255)->nullable();
             $table->string('category')->nullable();
             $table->json('tags')->nullable();
             $table->text('excerpt')->nullable();
+            $table->text('meta_description')->nullable();
             $table->longText('content');
             $table->string('cover_image')->nullable();
             $table->boolean('is_published')->default(false);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Blog;
 use App\Models\Category;
 use App\Support\BlogHtml;
+use App\Support\BlogPageCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -49,12 +50,10 @@ class BlogController extends Controller
 
     public function show(string $slug)
     {
-        $blog = Blog::with(['categories', 'user'])->visibleToPublic()
-            ->where('slug', $slug)
-            ->firstOrFail();
+        $blog = BlogPageCache::findPublished($slug);
+        abort_unless($blog, 404);
 
-        $blog->increment('views_count');
-        $blog->content = BlogHtml::sanitize($blog->content);
+        $blog->views_count = BlogPageCache::changeCounter($blog->id, 'views_count');
         $canonical = route('blogs.show', $blog->slug);
         $description = $blog->meta_description
             ?: ($blog->excerpt ?: Str::limit(preg_replace('/\s+/', ' ', strip_tags($blog->content)), 160));
@@ -109,9 +108,34 @@ class BlogController extends Controller
         ];
 
         return view('blogdetay', array_merge(
-            ['blog' => $blog, 'seo' => $seo],
+            [
+                'blog' => $blog,
+                'seo' => $seo,
+                'currentReaction' => request()->session()->get('blog_reactions.'.$blog->id),
+            ],
             $this->sidebarData()
         ));
+    }
+
+    public function react(Request $request, string $slug)
+    {
+        $data = $request->validate(['reaction' => ['required', 'in:like,dislike']]);
+        $blog = BlogPageCache::findPublished($slug);
+        abort_unless($blog, 404);
+
+        $next = $data['reaction'];
+        $previous = $request->session()->get('blog_reactions.'.$blog->id);
+        $counter = $next === 'like' ? 'likes_count' : 'dislikes_count';
+
+        if ($previous !== $next) {
+            if (in_array($previous, ['like', 'dislike'], true)) {
+                BlogPageCache::changeCounter($blog->id, $previous === 'like' ? 'likes_count' : 'dislikes_count', -1);
+            }
+            BlogPageCache::changeCounter($blog->id, $counter);
+            $request->session()->put('blog_reactions.'.$blog->id, $next);
+        }
+
+        return redirect()->route('blogs.show', $slug)->with('reaction_saved', true);
     }
 
     private function sidebarData(): array

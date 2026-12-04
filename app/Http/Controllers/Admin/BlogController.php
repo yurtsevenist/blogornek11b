@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Blog;
 use App\Models\Category;
 use App\Support\BlogHtml;
+use App\Support\BlogPageCache;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -81,6 +82,7 @@ class BlogController extends Controller
     public function update(Request $request, Blog $blog)
     {
         $this->authorizeEditor();
+        $oldSlug = $blog->slug;
         $data = $this->validatedData($request);
         $categoryIds = $this->resolveCategoryIds($data['categories'] ?? []);
         unset($data['categories']);
@@ -94,6 +96,8 @@ class BlogController extends Controller
 
         $blog->update($data);
         $blog->categories()->sync($categoryIds);
+        BlogPageCache::forgetSlug($oldSlug);
+        BlogPageCache::forgetSlug($blog->slug);
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog yazısı güncellendi.');
     }
@@ -101,6 +105,7 @@ class BlogController extends Controller
     public function togglePublication(Blog $blog)
     {
         $this->authorizeEditor();
+        $slug = $blog->slug;
 
         if ($blog->is_published) {
             $blog->is_published = false;
@@ -116,6 +121,7 @@ class BlogController extends Controller
         }
 
         $blog->save();
+        BlogPageCache::forgetSlug($slug);
 
         return redirect()->route('admin.blogs.index')->with('success', $message);
     }
@@ -123,6 +129,7 @@ class BlogController extends Controller
     public function schedulePublication(Request $request, Blog $blog)
     {
         $this->authorizeEditor();
+        $slug = $blog->slug;
         $data = $request->validate([
             'published_at' => ['required', 'date'],
         ]);
@@ -130,6 +137,7 @@ class BlogController extends Controller
         $blog->published_at = Carbon::parse($data['published_at'], config('app.timezone'));
         $blog->is_published = true;
         $blog->save();
+        BlogPageCache::forgetSlug($slug);
 
         $message = $blog->published_at->isFuture()
             ? 'Blog yazısı yayınlanmak üzere planlandı.'
@@ -141,7 +149,9 @@ class BlogController extends Controller
     public function destroy(Blog $blog)
     {
         $this->authorizeEditor();
+        $slug = $blog->slug;
         $blog->delete();
+        BlogPageCache::forgetSlug($slug);
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog yazısı silindi.');
     }

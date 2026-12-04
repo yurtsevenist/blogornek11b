@@ -36,6 +36,7 @@
 <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.16.0/browser/overlayscrollbars.browser.es6.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="{{ asset('admintema/js/adminlte.min.js') }}"></script>
 @stack('scripts')
 <script>
@@ -46,6 +47,29 @@ document.addEventListener('DOMContentLoaded', function () {
             scrollbars: { theme: 'os-theme-light', autoHide: 'leave', clickScroll: true }
         });
     }
+});
+
+document.addEventListener('submit', function (event) {
+    const form = event.target.closest('form[data-swal-confirm]');
+    if (!form || form.dataset.confirmed === 'true') return;
+
+    event.preventDefault();
+    Swal.fire({
+        title: form.dataset.swalTitle || 'Emin misiniz?',
+        text: form.dataset.swalConfirm,
+        icon: form.dataset.swalIcon || 'warning',
+        showCancelButton: true,
+        confirmButtonText: form.dataset.swalButton || 'Evet, devam et',
+        cancelButtonText: 'Vazgeç',
+        confirmButtonColor: form.dataset.swalColor || '#dc3545',
+        cancelButtonColor: '#6c757d',
+        reverseButtons: true
+    }).then(function (result) {
+        if (result.isConfirmed) {
+            form.dataset.confirmed = 'true';
+            HTMLFormElement.prototype.submit.call(form);
+        }
+    });
 });
 </script>
 </body>

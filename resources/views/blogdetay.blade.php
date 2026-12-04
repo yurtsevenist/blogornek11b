@@ -49,6 +49,17 @@
                 @endforeach
             </div>
         @endif
+
+        <div class="blog-reactions d-flex flex-wrap align-items-center gap-2 my-4">
+            <form method="POST" action="{{ route('blogs.reaction', $blog->slug) }}">@csrf
+                <input type="hidden" name="reaction" value="like">
+                <button class="button {{ $currentReaction === 'like' ? 'button-primary' : 'button-light' }}" type="submit" aria-pressed="{{ $currentReaction === 'like' ? 'true' : 'false' }}">👍 Beğen ({{ number_format($blog->likes_count) }})</button>
+            </form>
+            <form method="POST" action="{{ route('blogs.reaction', $blog->slug) }}">@csrf
+                <input type="hidden" name="reaction" value="dislike">
+                <button class="button {{ $currentReaction === 'dislike' ? 'button-primary' : 'button-light' }}" type="submit" aria-pressed="{{ $currentReaction === 'dislike' ? 'true' : 'false' }}">👎 Beğenme ({{ number_format($blog->dislikes_count) }})</button>
+            </form>
+        </div>
     </article>
 
     <a class="text-link" href="{{ route('blogs.index') }}">← Tüm yazılara dön</a>

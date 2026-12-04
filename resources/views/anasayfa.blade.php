@@ -4,7 +4,7 @@
 @section('meta_description', 'Not Defteri’nde fikirler, deneyimler ve yeni keşiflerden doğan blog yazılarını okuyun.')
 @section('canonical_url', url('/'))
 @push('structured_data')
-<script type="application/ld+json">@json(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Not Defteri', 'url' => url('/'), 'inLanguage' => 'tr-TR'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)</script>
+<script type="application/ld+json">@php echo json_encode(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Not Defteri', 'url' => url('/'), 'inLanguage' => 'tr-TR'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); @endphp</script>
 @endpush
 @section('content')
 <main id="main-content">

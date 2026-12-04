@@ -5,6 +5,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\Admin\BlogController as AdminBlogController;
+use App\Http\Controllers\Admin\UserErrorController;
 use App\Models\Blog;
 use App\Models\User;
 
@@ -28,6 +29,7 @@ Route::get('/iletisim', function () {
 });
 Route::get('/blog-yazilarim', [BlogController::class, 'list'])->name('blogs.index');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blogs.show');
+Route::post('/blog/{slug}/reaction', [BlogController::class, 'react'])->middleware('throttle:30,1')->name('blogs.reaction');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 
@@ -45,6 +47,10 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/user-errors', [UserErrorController::class, 'index'])->name('user-errors.index');
+    Route::get('/user-errors/{userError}', [UserErrorController::class, 'show'])->name('user-errors.show');
+    Route::patch('/user-errors/{userError}/status', [UserErrorController::class, 'updateStatus'])->name('user-errors.status');
+    Route::delete('/user-errors/{userError}', [UserErrorController::class, 'destroy'])->name('user-errors.destroy');
     Route::get('/blogs', [AdminBlogController::class, 'index'])->name('blogs.index');
     Route::get('/blogs/create', [AdminBlogController::class, 'create'])->name('blogs.create');
     Route::post('/blogs', [AdminBlogController::class, 'store'])->name('blogs.store');

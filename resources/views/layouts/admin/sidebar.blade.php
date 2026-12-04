@@ -19,6 +19,13 @@
                         <i class="nav-icon bi bi-journal-text"></i><p>Blog yazıları</p>
                     </a>
                 </li>
+                @if(auth()->user()->role === 'yönetici')
+                    <li class="nav-item">
+                        <a href="{{ route('admin.user-errors.index') }}" class="nav-link {{ request()->routeIs('admin.user-errors.*') ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-exclamation-triangle"></i><p>Kullanıcı hataları</p>
+                        </a>
+                    </li>
+                @endif
             </ul>
         </nav>
     </div>

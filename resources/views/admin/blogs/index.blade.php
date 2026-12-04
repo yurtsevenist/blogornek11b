@@ -58,7 +58,6 @@
     @if ($blogs->hasPages())<div class="card-footer">{{ $blogs->links('pagination::bootstrap-5') }}</div>@endif
 </div>
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 document.querySelectorAll('[id^="publication-"]').forEach(function (toggle) {
     toggle.addEventListener('change', function () {
@@ -76,8 +75,7 @@ document.querySelectorAll('[id^="publication-"]').forEach(function (toggle) {
             ? '“' + title + '” seçilen yayın saatinde görünür olacak.'
             : '“' + title + '” ' + (shouldPublish ? 'yayına alınacak.' : 'yayından kaldırılacak.');
 
-        if (window.Swal) {
-            Swal.fire({
+        Swal.fire({
                 title: 'Yayın durumunu değiştirmek istiyor musunuz?',
                 text: message,
                 icon: 'question',
@@ -87,12 +85,9 @@ document.querySelectorAll('[id^="publication-"]').forEach(function (toggle) {
                 confirmButtonColor: '#0d6efd',
                 cancelButtonColor: '#6c757d',
                 reverseButtons: true
-            }).then(function (result) {
-                if (result.isConfirmed) confirmChange();
-            });
-        } else if (window.confirm(message)) {
-            confirmChange();
-        }
+        }).then(function (result) {
+            if (result.isConfirmed) confirmChange();
+        });
     });
 });
 
@@ -105,8 +100,7 @@ document.querySelectorAll('[data-confirm-delete]').forEach(function (form) {
             HTMLFormElement.prototype.submit.call(form);
         };
 
-        if (window.Swal) {
-            Swal.fire({
+        Swal.fire({
                 title: 'Blog yazısı silinsin mi?',
                 text: '“' + title + '” kalıcı olarak silinecek.',
                 icon: 'warning',
@@ -116,12 +110,9 @@ document.querySelectorAll('[data-confirm-delete]').forEach(function (form) {
                 confirmButtonColor: '#dc3545',
                 cancelButtonColor: '#6c757d',
                 reverseButtons: true
-            }).then(function (result) {
-                if (result.isConfirmed) submitForm();
-            });
-        } else if (window.confirm('“' + title + '” blog yazısını silmek istediğinize emin misiniz?')) {
-            submitForm();
-        }
+        }).then(function (result) {
+            if (result.isConfirmed) submitForm();
+        });
     });
 });
 </script>
