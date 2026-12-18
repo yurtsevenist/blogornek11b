@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\SiteNotification;
+use App\Support\SiteNotificationService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +29,16 @@ class AuthController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()->withErrors(['email' => 'E-posta veya şifre hatalı.'])->onlyInput('email');
+        }
+
+        if ($request->user()->is_suspended) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'Hesabınız askıya alınmış. Ayrıntı için site yöneticisiyle iletişime geçin.',
+            ]);
         }
 
         $request->session()->regenerate();
@@ -59,7 +71,7 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function register(Request $request)
+    public function register(Request $request, SiteNotificationService $notifications)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],
@@ -76,6 +88,14 @@ class AuthController extends Controller
             'last_login_device' => Str::limit($request->userAgent() ?: 'Bilinmiyor', 255, ''),
             'last_login_ip' => $request->ip(),
         ]);
+
+        $notifications->notifyAdministrators(new SiteNotification(
+            'Yeni kullanıcı kaydı',
+            $user->name.' siteye kayıt oldu.',
+            'system',
+            '/admin/users/'.$user->id,
+            'bi-person-plus'
+        ));
 
         Auth::login($user);
         $request->session()->regenerate();

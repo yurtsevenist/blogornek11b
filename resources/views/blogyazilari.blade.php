@@ -1,7 +1,5 @@
 @extends('layouts.master')
 @section('title', 'Blog Yazılarım')
-@section('meta_title', 'Blog Yazıları | Not Defteri')
-@section('meta_description', 'Not Defteri blog yazıları: öğrenilenler, fikirler ve deneyimlerden notlar.')
 @section('canonical_url', request()->url() . (request()->filled('page') && !request()->filled('kategori') && !request()->filled('etiket') ? '?page=' . (int) request('page') : ''))
 @if (request()->filled('kategori') || request()->filled('etiket'))
     @section('meta_robots', 'noindex,follow')

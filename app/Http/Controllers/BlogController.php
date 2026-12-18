@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Blog;
 use App\Models\Category;
+use App\Models\SiteSetting;
+use App\Models\BlogComment;
 use App\Support\BlogHtml;
 use App\Support\BlogPageCache;
 use Illuminate\Http\Request;
@@ -54,6 +56,17 @@ class BlogController extends Controller
         abort_unless($blog, 404);
 
         $blog->views_count = BlogPageCache::changeCounter($blog->id, 'views_count');
+        $commentCount = BlogComment::visible()->where('blog_id', $blog->id)->count();
+        $comments = BlogComment::visible()
+            ->where('blog_id', $blog->id)
+            ->whereNull('parent_id')
+            ->withCount(['likes', 'dislikes', 'replies'])
+            ->with(['user', 'reactions'])
+            ->latest()
+            ->paginate(15);
+        $commentsNextUrl = $comments->hasMorePages()
+            ? route('blogs.comments.index', ['slug' => $blog->slug, 'page' => 2])
+            : null;
         $canonical = route('blogs.show', $blog->slug);
         $description = $blog->meta_description
             ?: ($blog->excerpt ?: Str::limit(preg_replace('/\s+/', ' ', strip_tags($blog->content)), 160));
@@ -70,8 +83,8 @@ class BlogController extends Controller
             'dateModified' => $blog->updated_at->toAtomString(),
             'author' => $blog->user
                 ? ['@type' => 'Person', 'name' => $blog->user->name]
-                : ['@type' => 'Organization', 'name' => 'Not Defteri'],
-            'publisher' => ['@type' => 'Organization', 'name' => 'Not Defteri'],
+                : ['@type' => 'Organization', 'name' => SiteSetting::current()->site_name],
+            'publisher' => ['@type' => 'Organization', 'name' => SiteSetting::current()->site_name],
             'inLanguage' => 'tr-TR',
             'isAccessibleForFree' => true,
             'articleSection' => $blog->categories->pluck('name')->values()->all(),
@@ -110,6 +123,9 @@ class BlogController extends Controller
         return view('blogdetay', array_merge(
             [
                 'blog' => $blog,
+                'comments' => $comments,
+                'commentCount' => $commentCount,
+                'commentsNextUrl' => $commentsNextUrl,
                 'seo' => $seo,
                 'currentReaction' => request()->session()->get('blog_reactions.'.$blog->id),
             ],

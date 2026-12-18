@@ -7,6 +7,8 @@ use App\Models\Blog;
 use App\Models\Category;
 use App\Support\BlogHtml;
 use App\Support\BlogPageCache;
+use App\Notifications\SiteNotification;
+use App\Support\SiteNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -46,7 +48,7 @@ class BlogController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, SiteNotificationService $notifications)
     {
         $this->authorizeEditor();
         $data = $this->validatedData($request);
@@ -63,6 +65,9 @@ class BlogController extends Controller
 
         $blog = Blog::create($data);
         $blog->categories()->sync($categoryIds);
+        if ($this->isPublic($blog)) {
+            $this->notifyPublishedBlog($blog, $notifications);
+        }
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog yazısı eklendi.');
     }
@@ -79,10 +84,11 @@ class BlogController extends Controller
         ]);
     }
 
-    public function update(Request $request, Blog $blog)
+    public function update(Request $request, Blog $blog, SiteNotificationService $notifications)
     {
         $this->authorizeEditor();
         $oldSlug = $blog->slug;
+        $wasPublic = $this->isPublic($blog);
         $data = $this->validatedData($request);
         $categoryIds = $this->resolveCategoryIds($data['categories'] ?? []);
         unset($data['categories']);
@@ -96,16 +102,20 @@ class BlogController extends Controller
 
         $blog->update($data);
         $blog->categories()->sync($categoryIds);
+        if (! $wasPublic && $this->isPublic($blog)) {
+            $this->notifyPublishedBlog($blog, $notifications);
+        }
         BlogPageCache::forgetSlug($oldSlug);
         BlogPageCache::forgetSlug($blog->slug);
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog yazısı güncellendi.');
     }
 
-    public function togglePublication(Blog $blog)
+    public function togglePublication(Blog $blog, SiteNotificationService $notifications)
     {
         $this->authorizeEditor();
         $slug = $blog->slug;
+        $wasPublic = $this->isPublic($blog);
 
         if ($blog->is_published) {
             $blog->is_published = false;
@@ -121,15 +131,19 @@ class BlogController extends Controller
         }
 
         $blog->save();
+        if (! $wasPublic && $this->isPublic($blog)) {
+            $this->notifyPublishedBlog($blog, $notifications);
+        }
         BlogPageCache::forgetSlug($slug);
 
         return redirect()->route('admin.blogs.index')->with('success', $message);
     }
 
-    public function schedulePublication(Request $request, Blog $blog)
+    public function schedulePublication(Request $request, Blog $blog, SiteNotificationService $notifications)
     {
         $this->authorizeEditor();
         $slug = $blog->slug;
+        $wasPublic = $this->isPublic($blog);
         $data = $request->validate([
             'published_at' => ['required', 'date'],
         ]);
@@ -137,6 +151,9 @@ class BlogController extends Controller
         $blog->published_at = Carbon::parse($data['published_at'], config('app.timezone'));
         $blog->is_published = true;
         $blog->save();
+        if (! $wasPublic && $this->isPublic($blog)) {
+            $this->notifyPublishedBlog($blog, $notifications);
+        }
         BlogPageCache::forgetSlug($slug);
 
         $message = $blog->published_at->isFuture()
@@ -245,5 +262,21 @@ class BlogController extends Controller
     private function authorizeEditor(): void
     {
         abort_unless(in_array(auth()->user()->role, ['yönetici', 'editör'], true), 403);
+    }
+
+    private function isPublic(Blog $blog): bool
+    {
+        return $blog->is_published && (! $blog->published_at || $blog->published_at->isPast());
+    }
+
+    private function notifyPublishedBlog(Blog $blog, SiteNotificationService $notifications): void
+    {
+        $notifications->sendToAudience(new SiteNotification(
+            'Yeni blog yazısı',
+            $blog->title.' yayınlandı.',
+            'blog',
+            route('blogs.show', ['slug' => $blog->slug], false),
+            'bi-journal-text'
+        ));
     }
 }

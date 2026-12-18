@@ -62,6 +62,8 @@
         </div>
     </article>
 
+    @include('blogs._comments')
+
     <a class="text-link" href="{{ route('blogs.index') }}">← Tüm yazılara dön</a>
         </div>
         @include('blogs._highlights-sidebar')

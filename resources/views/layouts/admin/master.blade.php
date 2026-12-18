@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>@yield('title', 'Yönetim Paneli') · Not Defteri</title>
+    <title>@yield('title', 'Yönetim Paneli') · {{ $siteSettings->site_name }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.3.0/index.css" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.16.0/styles/overlayscrollbars.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous">
@@ -13,6 +13,12 @@
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
 <div class="app-wrapper">
+    @if(auth()->check() && session()->has('impersonator_id'))
+        <div class="alert alert-warning rounded-0 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span>Yönetici oturumu: <strong>{{ auth()->user()->name }}</strong> hesabını görüntülüyorsunuz.</span>
+            <form method="post" action="{{ route('impersonation.stop') }}">@csrf<button class="btn btn-sm btn-dark" type="submit">Yönetici hesabına dön</button></form>
+        </div>
+    @endif
     @include('layouts.admin.header')
     @include('layouts.admin.sidebar')
     <main class="app-main">

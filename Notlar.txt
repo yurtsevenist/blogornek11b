@@ -1,0 +1,56 @@
+BLOG PROJESI - KOMUT NOTLARI
+===========================
+
+ARTISAN KOMUTLARI
+-----------------
+
+php artisan migrate
+Veritabanında henüz çalıştırılmamış migration dosyalarını uygular. Bu projede
+blogs tablosunu oluşturan migration da bu komutla veritabanına aktarılır.
+
+php artisan db:seed
+DatabaseSeeder dosyasını çalıştırır. DatabaseSeeder içinden BlogSeeder çağrıldığı
+için 30 adet örnek blog yazısı ekler.
+
+php artisan db:seed --class=BlogSeeder
+Yalnızca BlogSeeder'ı çalıştırır ve örnek blog yazılarını ekler.
+
+Not: Seeder tekrar çalıştırılırsa yeni 30 kayıt daha eklenir; mevcut kayıtları
+temizlemez. php artisan migrate:fresh veritabanını sıfırlayıp migration'ları baştan
+çalıştırır, mevcut verileri siler.
+
+GITHUB'A İLK KEZ PUSH ETME
+--------------------------
+
+echo "# blogornek11b" >> README.md
+README dosyasının sonuna proje başlığını ekler. Bu adım projede README'ye başlık
+eklemek için kullanıldı.
+
+git init
+Bulunulan proje klasörünü Git deposu olarak başlatır.
+
+git branch -M main
+Geçerli dalın adını main yapar.
+
+git add -A
+Git tarafından izlenmeyen ve değişmiş dosyaları commit için hazırlar. .gitignore
+içindeki .env, vendor ve node_modules gibi yollar eklenmez.
+
+git commit -m "first commit"
+Hazırlanan dosyaları first commit mesajıyla yerel depoya kaydeder.
+
+git remote add origin https://github.com/yurtsevenist/blogornek11b.git
+GitHub deposunu origin adıyla uzak depo olarak ekler.
+
+git push -u origin main
+main dalını GitHub'a gönderir ve sonraki push işlemleri için upstream bağlantısı
+kurar.
+
+SONRAKİ GÜNCELLEMELERİ GÖNDERME
+------------------------------
+
+git add -A
+git commit -m "Yapılan değişikliği açıkla"
+git push
+
+Bu üç komut sırasıyla değişiklikleri hazırlar, commit oluşturur ve GitHub'a gönderir.

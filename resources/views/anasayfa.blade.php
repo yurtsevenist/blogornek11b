@@ -1,18 +1,22 @@
 @extends('layouts.master')
 @section('title', 'Anasayfa')
-@section('meta_title', 'Not Defteri | Fikirler, deneyimler ve öğrenilenler')
-@section('meta_description', 'Not Defteri’nde fikirler, deneyimler ve yeni keşiflerden doğan blog yazılarını okuyun.')
 @section('canonical_url', url('/'))
 @push('structured_data')
-<script type="application/ld+json">@php echo json_encode(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Not Defteri', 'url' => url('/'), 'inLanguage' => 'tr-TR'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); @endphp</script>
+<script type="application/ld+json">@php echo json_encode(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $siteSettings->site_name, 'description' => $siteSettings->site_description, 'url' => url('/'), 'inLanguage' => 'tr-TR'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); @endphp</script>
 @endpush
 @section('content')
 <main id="main-content">
     <section class="hero wrap">
         <div class="hero-copy">
-            <span class="eyebrow"><span class="status-dot"></span> Kişisel bloguma hoş geldin</span>
+            <span class="eyebrow"><span class="status-dot"></span> {{ $siteSettings->site_name }}
+                @if ($siteSettings->tagline)
+                    · {{ $siteSettings->tagline }}
+                @else
+                    · Kişisel bloguma hoş geldin
+                @endif
+            </span>
             <h1>Merak ettiklerim,<br><span>öğrendiklerim.</span></h1>
-            <p class="hero-lead">Burada fikirlerimi, deneyimlerimi ve yeni keşiflerimi sade notlara dönüştürüyorum. Umarım sana da ilham verir.</p>
+            <p class="hero-lead">{{ $siteSettings->site_description ?: 'Burada fikirlerimi, deneyimlerimi ve yeni keşiflerimi sade notlara dönüştürüyorum. Umarım sana da ilham verir.' }}</p>
             <div class="hero-actions"><a class="button button-primary" href="{{ url('blog-yazilarim') }}">Yazıları keşfet <span aria-hidden="true">↗</span></a><a class="text-link" href="{{ url('hakkimda') }}">Beni tanı <span aria-hidden="true">→</span></a></div>
             <div class="hero-note"><span class="note-line"></span><span>Yavaşla, düşün, paylaş.</span></div>
         </div>
